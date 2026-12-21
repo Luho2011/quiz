@@ -5,6 +5,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import { useLocation } from 'react-router-dom';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import { getOriginalYear } from '../utils/originalYear';
+import { useRiskAudio } from '../utils/useRiskAudio';
 
 function Hitster() {
     const location = useLocation();
@@ -17,6 +18,7 @@ function Hitster() {
     const [songDropped, setSongDropped] = useState(false);
     const [editingSongId, setEditingSongId] = useState(null);
     const [originalYears, setOriginalYears] = useState({}); // Ursprungsjahr pro Song-ID (MusicBrainz)
+    const risk = useRiskAudio(currentSong); // "Risk it": Hörprobe rückwärts statt Spotify
 
     // Priorität: manuell bearbeitet > MusicBrainz > Spotify-Albumdatum
     const getYear = (song) =>
@@ -268,7 +270,15 @@ function Hitster() {
                                     <div className='qrCodeContainer2'>
                                         <div className='qrCodeContainer3'>
                                             <div className='qrCodeContainer4'>
-                                                {currentSong && (
+                                                {currentSong && risk.riskMode && (
+                                                    <button
+                                                        className='riskPlay'
+                                                        onClick={risk.isPlaying ? risk.stop : risk.play}
+                                                    >
+                                                        {risk.isPlaying ? 'Stop' : 'Play'}
+                                                    </button>
+                                                )}
+                                                {currentSong && !risk.riskMode && (
                                                     <QRCodeCanvas 
                                                     value={`https://open.spotify.com/track/${currentSong.id}`}
                                                     size={180}
@@ -278,7 +288,18 @@ function Hitster() {
                                         </div>
                                     </div>
                                </div>
-                                    <div>
+                                    <div className='songButtons'>
+                                            {currentSong && (
+                                                <button
+                                                    className='riskIt'
+                                                    onClick={risk.startRisk}
+                                                    disabled={risk.riskMode || risk.status !== 'ready'}
+                                                >
+                                                    {risk.status === 'loading' ? 'Loading…' :
+                                                     risk.status === 'unavailable' ? 'No preview' :
+                                                     'Risk it'}
+                                                </button>
+                                            )}
                                             <button className='nextSong' onClick={handleNextSong} disabled={!songDropped}>
                                                 Next Song
                                             </button>

@@ -181,6 +181,47 @@
     background-color: #ccc;
 }
 
+.songButtons {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.riskIt,
+.riskPlay {
+    cursor: pointer;
+    border: none;
+    background-color: #ff5020;
+    color: black;
+    font-weight: bold;
+}
+
+.riskIt {
+    height: 40px;
+    width: 120px;
+    border-radius: 20px;
+    font-size: 1rem;
+}
+
+.riskPlay {
+    height: 130px;
+    width: 130px;
+    border-radius: 50%;
+    font-size: 1.6rem;
+}
+
+.riskIt:hover:enabled,
+.riskPlay:hover {
+    background-color: #e03c0f;
+    transition: all 0.1s;
+}
+
+.riskIt:disabled {
+    cursor: default;
+    background-color: #ccc;
+    color: #555;
+}
+
 .removeSong {
     position: absolute;
     top: 0;
