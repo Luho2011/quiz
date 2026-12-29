@@ -271,12 +271,21 @@ function Hitster() {
                                         <div className='qrCodeContainer3'>
                                             <div className='qrCodeContainer4'>
                                                 {currentSong && risk.riskMode && (
-                                                    <button
-                                                        className='riskPlay'
-                                                        onClick={risk.isPlaying ? risk.stop : risk.play}
-                                                    >
-                                                        {risk.isPlaying ? 'Stop' : 'Play'}
-                                                    </button>
+                                                    <div className='riskControls'>
+                                                        <button
+                                                            className='riskPlay'
+                                                            onClick={() => risk.playing === 'reverse' ? risk.stop() : risk.play('reverse')}
+                                                        >
+                                                            {risk.playing === 'reverse' ? 'Stop' : 'Reverse'}
+                                                        </button>
+                                                        <button
+                                                            className='riskPlay'
+                                                            onClick={() => risk.playing === 'forward' ? risk.stop() : risk.play('forward')}
+                                                            disabled={!risk.reverseHeard}
+                                                        >
+                                                            {risk.playing === 'forward' ? 'Stop' : 'Forward'}
+                                                        </button>
+                                                    </div>
                                                 )}
                                                 {currentSong && !risk.riskMode && (
                                                     <QRCodeCanvas 

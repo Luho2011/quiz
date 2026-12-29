@@ -26,7 +26,8 @@ export function reverseChunks(buffer, chunkSeconds = CHUNK_SECONDS, fadeSeconds 
     return buffer;
 }
 
-// Liefert den fertig umgedrehten AudioBuffer oder null, wenn es keine Hörprobe gibt
+// Liefert { forward, reverse } (derselbe Ausschnitt vorwärts und stückweise rückwärts)
+// oder null, wenn es keine Hörprobe gibt
 export async function loadRiskAudio(track, signal) {
     const res = await fetch('/api/risk-preview', {
         method: 'POST',
@@ -48,5 +49,16 @@ export async function loadRiskAudio(track, signal) {
 
     // OfflineAudioContext darf ohne Klick dekodieren (keine Autoplay-Sperre)
     const decoder = new OfflineAudioContext(2, 1, SAMPLE_RATE);
-    return reverseChunks(await decoder.decodeAudioData(bytes));
+    const forward = await decoder.decodeAudioData(bytes);
+
+    // Kopie umdrehen, das Original bleibt für die Vorwärtsversion unverändert
+    const reverse = new AudioBuffer({
+        length: forward.length,
+        numberOfChannels: forward.numberOfChannels,
+        sampleRate: forward.sampleRate,
+    });
+    for (let channel = 0; channel < forward.numberOfChannels; channel++) {
+        reverse.copyToChannel(forward.getChannelData(channel), channel);
+    }
+    return { forward, reverse: reverseChunks(reverse) };
 }

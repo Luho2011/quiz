@@ -203,20 +203,27 @@
     font-size: 1rem;
 }
 
+.riskControls {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
 .riskPlay {
-    height: 130px;
-    width: 130px;
-    border-radius: 50%;
-    font-size: 1.6rem;
+    height: 55px;
+    width: 150px;
+    border-radius: 28px;
+    font-size: 1.3rem;
 }
 
 .riskIt:hover:enabled,
-.riskPlay:hover {
+.riskPlay:hover:enabled {
     background-color: #e03c0f;
     transition: all 0.1s;
 }
 
-.riskIt:disabled {
+.riskIt:disabled,
+.riskPlay:disabled {
     cursor: default;
     background-color: #ccc;
     color: #555;

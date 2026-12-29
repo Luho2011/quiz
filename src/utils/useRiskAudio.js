@@ -3,13 +3,16 @@ import { loadRiskAudio } from './riskAudio';
 
 // Lädt die Hörprobe der aktuellen Karte vor und steuert die Wiedergabe.
 // status: 'loading' | 'ready' | 'unavailable'
+// playing: null | 'reverse' | 'forward'
 export function useRiskAudio(song) {
     const [status, setStatus] = useState('loading');
     const [riskMode, setRiskMode] = useState(false);
-    const [isPlaying, setIsPlaying] = useState(false);
-    const bufferRef = useRef(null);
+    const [playing, setPlaying] = useState(null);
+    const [reverseHeard, setReverseHeard] = useState(false); // erst danach ist "Forward" frei
+    const buffersRef = useRef(null); // { forward, reverse }
     const contextRef = useRef(null);
     const sourceRef = useRef(null);
+    const directionRef = useRef(null);
 
     const stop = useCallback(() => {
         const source = sourceRef.current;
@@ -19,21 +22,24 @@ export function useRiskAudio(song) {
             source.stop();
             source.disconnect();
         }
-        setIsPlaying(false);
+        if (directionRef.current === 'reverse') setReverseHeard(true);
+        directionRef.current = null;
+        setPlaying(null);
     }, []);
 
     // Neue Karte: Modus zurücksetzen und Hörprobe im Hintergrund laden
     useEffect(() => {
         setRiskMode(false);
+        setReverseHeard(false);
         setStatus('loading');
         if (!song) return;
 
         const controller = new AbortController();
         loadRiskAudio(song, controller.signal)
-            .then((buffer) => {
+            .then((buffers) => {
                 if (controller.signal.aborted) return;
-                bufferRef.current = buffer;
-                setStatus(buffer ? 'ready' : 'unavailable');
+                buffersRef.current = buffers;
+                setStatus(buffers ? 'ready' : 'unavailable');
             })
             .catch((err) => {
                 if (controller.signal.aborted) return;
@@ -44,7 +50,7 @@ export function useRiskAudio(song) {
         return () => {
             controller.abort();
             stop();
-            bufferRef.current = null;
+            buffersRef.current = null;
         };
     }, [song, stop]);
 
@@ -54,30 +60,34 @@ export function useRiskAudio(song) {
     }, []);
 
     // Muss direkt aus einem Klick aufgerufen werden (Autoplay-Regeln der Browser)
-    const play = () => {
-        if (!bufferRef.current) return;
+    const play = (direction) => {
+        const buffer = buffersRef.current?.[direction];
+        if (!buffer) return;
         stop();
         if (!contextRef.current) contextRef.current = new AudioContext();
         const context = contextRef.current;
         context.resume();
 
         const source = context.createBufferSource();
-        source.buffer = bufferRef.current;
+        source.buffer = buffer;
         source.connect(context.destination);
         source.onended = () => {
             sourceRef.current = null;
-            setIsPlaying(false);
+            if (directionRef.current === 'reverse') setReverseHeard(true);
+            directionRef.current = null;
+            setPlaying(null);
         };
         source.start();
         sourceRef.current = source;
-        setIsPlaying(true);
+        directionRef.current = direction;
+        setPlaying(direction);
     };
 
     const startRisk = () => {
-        if (!bufferRef.current) return;
+        if (!buffersRef.current) return;
         setRiskMode(true);
-        play();
+        play('reverse');
     };
 
-    return { status, riskMode, isPlaying, startRisk, play, stop };
+    return { status, riskMode, playing, reverseHeard, startRisk, play, stop };
 }
